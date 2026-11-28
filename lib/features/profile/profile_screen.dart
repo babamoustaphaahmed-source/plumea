@@ -106,6 +106,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   label: const Text('Publier une œuvre'),
                 ),
                 const SizedBox(height: 12),
+                FilledButton.tonalIcon(
+                  onPressed: () => context.push('/mes-oeuvres'),
+                  icon: const Icon(Icons.library_books_outlined),
+                  label: const Text('Mes œuvres'),
+                ),
+                const SizedBox(height: 12),
               ],
               OutlinedButton.icon(
                 onPressed: () => _edit(profile),

@@ -1,24 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../models/work.dart';
 import 'auth_service.dart';
 
-enum WorkType { roman, poeme, fable, theatre }
-
-extension WorkTypeLabel on WorkType {
-  String get label {
-    switch (this) {
-      case WorkType.roman:
-        return 'Roman';
-      case WorkType.poeme:
-        return 'Poème';
-      case WorkType.fable:
-        return 'Fable';
-      case WorkType.theatre:
-        return 'Théâtre';
-    }
-  }
-}
+export '../models/work.dart';
 
 class WorkService {
   WorkService._();
@@ -26,6 +12,39 @@ class WorkService {
   static final WorkService instance = WorkService._();
 
   SupabaseClient get _client => Supabase.instance.client;
+
+  String coverUrl(String path) {
+    return _client.storage.from('covers').getPublicUrl(path);
+  }
+
+  Future<List<Work>> fetchMyWorks() async {
+    final user = AuthService.instance.currentUser;
+    if (user == null) {
+      throw Exception('Aucun utilisateur connecté');
+    }
+    final rows = await _client
+        .from('works')
+        .select()
+        .eq('author_id', user.id)
+        .order('created_at', ascending: false);
+    return rows.map((row) => Work.fromMap(row)).toList();
+  }
+
+  Future<void> deleteWork(Work work) async {
+    await _client.from('works').delete().eq('id', work.id);
+
+    // Suppression des fichiers : si elle échoue, l'oeuvre est déjà supprimée
+    try {
+      if (work.coverPath != null) {
+        await _client.storage.from('covers').remove([work.coverPath!]);
+      }
+      if (work.pdfPath != null) {
+        await _client.storage.from('pdfs').remove([work.pdfPath!]);
+      }
+    } catch (_) {
+      // Les fichiers orphelins pourront être nettoyés plus tard
+    }
+  }
 
   Future<void> saveWork({
     required String titre,
