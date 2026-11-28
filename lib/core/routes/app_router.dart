@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../features/admin/review_work_screen.dart';
+import '../../features/admin/validation_queue_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/author/my_works_screen.dart';
@@ -7,6 +9,7 @@ import '../../features/author/publish_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../services/auth_service.dart';
+import '../../services/work_service.dart';
 import '../widgets/main_shell.dart';
 import '../widgets/placeholder_screen.dart';
 import 'auth_refresh.dart';
@@ -47,6 +50,23 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/mes-oeuvres',
       builder: (context, state) => const MyWorksScreen(),
+    ),
+    GoRoute(
+      path: '/admin/validation',
+      builder: (context, state) => const ValidationQueueScreen(),
+    ),
+    GoRoute(
+      path: '/admin/validation/detail',
+      builder: (context, state) {
+        final work = state.extra;
+        if (work is! Work) {
+          return const PlaceholderScreen(
+            title: 'Œuvre introuvable',
+            icon: Icons.error_outline,
+          );
+        }
+        return ReviewWorkScreen(work: work);
+      },
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>

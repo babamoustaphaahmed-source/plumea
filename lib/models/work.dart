@@ -42,6 +42,7 @@ class Work {
     this.coverPath,
     this.pdfPath,
     this.motifRejet,
+    this.authorName,
   });
 
   final String id;
@@ -53,11 +54,13 @@ class Work {
   final String? coverPath;
   final String? pdfPath;
   final String? motifRejet;
+  final String? authorName;
   final int nbVues;
   final int nbTelechargements;
   final DateTime createdAt;
 
   factory Work.fromMap(Map<String, dynamic> map) {
+    final author = map['profiles'];
     return Work(
       id: map['id'] as String,
       titre: map['titre'] as String,
@@ -68,6 +71,9 @@ class Work {
       coverPath: map['cover_path'] as String?,
       pdfPath: map['pdf_path'] as String?,
       motifRejet: map['motif_rejet'] as String?,
+      authorName: author is Map<String, dynamic>
+          ? author['nom'] as String?
+          : null,
       nbVues: (map['nb_vues'] as num?)?.toInt() ?? 0,
       nbTelechargements: (map['nb_telechargements'] as num?)?.toInt() ?? 0,
       createdAt: DateTime.parse(map['created_at'] as String),

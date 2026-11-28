@@ -64,6 +64,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final bio = (profile['bio'] as String?) ?? '';
           final photoUrl = profile['photo_url'] as String?;
           final estAuteur = profile['role'] == 'auteur';
+          final estAdmin = profile['role'] == 'admin';
           return ListView(
             padding: const EdgeInsets.all(24),
             children: [
@@ -110,6 +111,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onPressed: () => context.push('/mes-oeuvres'),
                   icon: const Icon(Icons.library_books_outlined),
                   label: const Text('Mes œuvres'),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (estAdmin) ...[
+                FilledButton.icon(
+                  onPressed: () => context.push('/admin/validation'),
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: const Text('Validation des œuvres'),
                 ),
                 const SizedBox(height: 12),
               ],
