@@ -8,6 +8,8 @@ import '../../features/author/my_works_screen.dart';
 import '../../features/author/publish_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/reader/home_screen.dart';
+import '../../features/reader/work_detail_screen.dart';
 import '../../services/auth_service.dart';
 import '../../services/work_service.dart';
 import '../widgets/main_shell.dart';
@@ -52,6 +54,19 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const MyWorksScreen(),
     ),
     GoRoute(
+      path: '/oeuvre',
+      builder: (context, state) {
+        final work = state.extra;
+        if (work is! Work) {
+          return const PlaceholderScreen(
+            title: 'Œuvre introuvable',
+            icon: Icons.error_outline,
+          );
+        }
+        return WorkDetailScreen(work: work);
+      },
+    ),
+    GoRoute(
       path: '/admin/validation',
       builder: (context, state) => const ValidationQueueScreen(),
     ),
@@ -76,10 +91,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/',
-              builder: (context, state) => const PlaceholderScreen(
-                title: 'Accueil',
-                icon: Icons.home,
-              ),
+              builder: (context, state) => const HomeScreen(),
             ),
           ],
         ),
