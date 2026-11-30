@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/cover_image.dart';
 import '../../models/work.dart';
@@ -61,6 +62,12 @@ class WorkDetailScreen extends StatelessWidget {
                   const SizedBox(width: 4),
                   Text('${work.nbTelechargements}'),
                 ],
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: () => context.push('/lecture', extra: work),
+                icon: const Icon(Icons.menu_book),
+                label: const Text('Lire'),
               ),
               const SizedBox(height: 24),
               Text('Résumé', style: textTheme.titleMedium),

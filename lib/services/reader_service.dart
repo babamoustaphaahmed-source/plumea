@@ -24,4 +24,16 @@ class ReaderService {
         .range(from, from + pageSize - 1);
     return rows.map((row) => Work.fromMap(row)).toList();
   }
+
+  Future<String> pdfSignedUrl(String path) {
+    return _client.storage.from('pdfs').createSignedUrl(path, 3600);
+  }
+
+  Future<void> incrementViews(String workId) async {
+    try {
+      await _client.rpc('incrementer_vues', params: {'p_work_id': workId});
+    } catch (_) {
+      // Le compteur de vues ne doit jamais bloquer la lecture
+    }
+  }
 }

@@ -9,6 +9,7 @@ import '../../features/author/publish_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/reader/home_screen.dart';
+import '../../features/reader/pdf_reader_screen.dart';
 import '../../features/reader/work_detail_screen.dart';
 import '../../services/auth_service.dart';
 import '../../services/work_service.dart';
@@ -64,6 +65,19 @@ final GoRouter appRouter = GoRouter(
           );
         }
         return WorkDetailScreen(work: work);
+      },
+    ),
+    GoRoute(
+      path: '/lecture',
+      builder: (context, state) {
+        final work = state.extra;
+        if (work is! Work) {
+          return const PlaceholderScreen(
+            title: 'Œuvre introuvable',
+            icon: Icons.error_outline,
+          );
+        }
+        return PdfReaderScreen(work: work);
       },
     ),
     GoRoute(
