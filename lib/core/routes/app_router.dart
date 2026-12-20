@@ -9,8 +9,10 @@ import '../../features/author/publish_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/reader/home_screen.dart';
+import '../../features/reader/library_screen.dart';
 import '../../features/reader/pdf_reader_screen.dart';
 import '../../features/reader/work_detail_screen.dart';
+import '../../models/downloaded_work.dart';
 import '../../services/auth_service.dart';
 import '../../services/work_service.dart';
 import '../widgets/main_shell.dart';
@@ -81,6 +83,22 @@ final GoRouter appRouter = GoRouter(
       },
     ),
     GoRoute(
+      path: '/lecture-locale',
+      builder: (context, state) {
+        final downloaded = state.extra;
+        if (downloaded is! DownloadedWork) {
+          return const PlaceholderScreen(
+            title: 'Œuvre introuvable',
+            icon: Icons.error_outline,
+          );
+        }
+        return PdfReaderScreen(
+          work: downloaded.toWork(),
+          downloaded: downloaded,
+        );
+      },
+    ),
+    GoRoute(
       path: '/admin/validation',
       builder: (context, state) => const ValidationQueueScreen(),
     ),
@@ -124,10 +142,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/bibliotheque',
-              builder: (context, state) => const PlaceholderScreen(
-                title: 'Bibliothèque',
-                icon: Icons.local_library,
-              ),
+              builder: (context, state) => const LibraryScreen(),
             ),
           ],
         ),

@@ -1,20 +1,26 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
+import '../../models/downloaded_work.dart';
 import '../../models/work.dart';
+import '../../services/download_service.dart';
 import '../../services/reader_service.dart';
 import '../../services/reading_progress_service.dart';
 
 class _ReaderData {
-  const _ReaderData({required this.url, required this.page});
+  const _ReaderData({required this.page, this.url, this.filePath});
 
-  final String url;
   final int page;
+  final String? url;
+  final String? filePath;
 }
 
 class PdfReaderScreen extends StatefulWidget {
-  const PdfReaderScreen({super.key, required this.work});
+  const PdfReaderScreen({super.key, required this.work, this.downloaded});
 
   final Work work;
+  final DownloadedWork? downloaded;
 
   @override
   State<PdfReaderScreen> createState() => _PdfReaderScreenState();
@@ -46,14 +52,24 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   }
 
   Future<_ReaderData> _prepare() async {
+    final page = await ReadingProgressService.instance.lastPage(widget.work.id);
+
+    final downloaded = widget.downloaded;
+    if (downloaded != null) {
+      final filePath = await DownloadService.instance.pdfPathOf(downloaded);
+      if (!await File(filePath).exists()) {
+        throw Exception('Le fichier téléchargé est introuvable.');
+      }
+      return _ReaderData(page: page, filePath: filePath);
+    }
+
     final path = widget.work.pdfPath;
     if (path == null) {
       throw Exception('Cette œuvre n\'a pas de fichier PDF.');
     }
     final url = await ReaderService.instance.pdfSignedUrl(path);
-    final page = await ReadingProgressService.instance.lastPage(widget.work.id);
     ReaderService.instance.incrementViews(widget.work.id);
-    return _ReaderData(url: url, page: page);
+    return _ReaderData(page: page, url: url);
   }
 
   void _retry() {
@@ -110,8 +126,16 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
           }
           final data = snapshot.data!;
           _currentPage.value = data.page;
+          final filePath = data.filePath;
+          if (filePath != null) {
+            return PdfViewer.file(
+              filePath,
+              initialPageNumber: data.page,
+              params: _params,
+            );
+          }
           return PdfViewer.uri(
-            Uri.parse(data.url),
+            Uri.parse(data.url!),
             initialPageNumber: data.page,
             params: _params,
           );

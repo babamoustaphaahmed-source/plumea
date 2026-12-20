@@ -1,15 +1,82 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/widgets/cover_image.dart';
+import '../../models/downloaded_work.dart';
 import '../../models/work.dart';
+import '../../services/download_service.dart';
 
-class WorkDetailScreen extends StatelessWidget {
+class WorkDetailScreen extends StatefulWidget {
   const WorkDetailScreen({super.key, required this.work});
 
   final Work work;
 
   @override
+  State<WorkDetailScreen> createState() => _WorkDetailScreenState();
+}
+
+class _WorkDetailScreenState extends State<WorkDetailScreen> {
+  DownloadedWork? _downloaded;
+  bool _checking = true;
+  bool _downloading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadState();
+  }
+
+  Future<void> _loadState() async {
+    final item = await DownloadService.instance.find(widget.work.id);
+    if (!mounted) return;
+    setState(() {
+      _downloaded = item;
+      _checking = false;
+    });
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  void _read() {
+    final downloaded = _downloaded;
+    if (downloaded != null) {
+      context.push('/lecture-locale', extra: downloaded);
+    } else {
+      context.push('/lecture', extra: widget.work);
+    }
+  }
+
+  Future<void> _download() async {
+    setState(() => _downloading = true);
+    try {
+      final item = await DownloadService.instance.download(widget.work);
+      if (!mounted) return;
+      setState(() => _downloaded = item);
+      _showMessage('Œuvre téléchargée. Retrouvez-la dans Ma bibliothèque.');
+    } on StorageException catch (e) {
+      _showMessage(e.message);
+    } catch (_) {
+      _showMessage('Téléchargement impossible. Vérifiez votre connexion.');
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
+  Future<void> _removeDownload() async {
+    await DownloadService.instance.remove(widget.work.id);
+    if (!mounted) return;
+    setState(() => _downloaded = null);
+    _showMessage('Téléchargement supprimé.');
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final work = widget.work;
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Fiche de l\'œuvre')),
@@ -48,6 +115,11 @@ class WorkDetailScreen extends StatelessWidget {
                   Chip(
                     label: Text(work.langue == 'en' ? 'Anglais' : 'Français'),
                   ),
+                  if (_downloaded != null)
+                    const Chip(
+                      avatar: Icon(Icons.offline_pin, size: 18),
+                      label: Text('Disponible hors ligne'),
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -65,10 +137,31 @@ class WorkDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
-                onPressed: () => context.push('/lecture', extra: work),
+                onPressed: _checking ? null : _read,
                 icon: const Icon(Icons.menu_book),
                 label: const Text('Lire'),
               ),
+              const SizedBox(height: 12),
+              if (_downloaded == null)
+                OutlinedButton.icon(
+                  onPressed: (_checking || _downloading) ? null : _download,
+                  icon: _downloading
+                      ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                      : const Icon(Icons.download),
+                  label: Text(
+                    _downloading ? 'Téléchargement…' : 'Télécharger',
+                  ),
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed: _removeDownload,
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Supprimer du téléphone'),
+                ),
               const SizedBox(height: 24),
               Text('Résumé', style: textTheme.titleMedium),
               const SizedBox(height: 8),
