@@ -11,6 +11,7 @@ import '../../features/profile/profile_screen.dart';
 import '../../features/reader/home_screen.dart';
 import '../../features/reader/library_screen.dart';
 import '../../features/reader/pdf_reader_screen.dart';
+import '../../features/reader/search_screen.dart';
 import '../../features/reader/work_detail_screen.dart';
 import '../../models/downloaded_work.dart';
 import '../../services/auth_service.dart';
@@ -131,10 +132,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/recherche',
-              builder: (context, state) => const PlaceholderScreen(
-                title: 'Recherche',
-                icon: Icons.search,
-              ),
+              builder: (context, state) => const SearchScreen(),
             ),
           ],
         ),
