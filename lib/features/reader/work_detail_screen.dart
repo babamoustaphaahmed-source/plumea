@@ -5,6 +5,7 @@ import '../../core/widgets/cover_image.dart';
 import '../../models/downloaded_work.dart';
 import '../../models/work.dart';
 import '../../services/download_service.dart';
+import '../../services/favorites_service.dart';
 
 class WorkDetailScreen extends StatefulWidget {
   const WorkDetailScreen({super.key, required this.work});
@@ -16,6 +17,7 @@ class WorkDetailScreen extends StatefulWidget {
 }
 
 class _WorkDetailScreenState extends State<WorkDetailScreen> {
+  final Set<ListKind> _lists = <ListKind>{};
   DownloadedWork? _downloaded;
   bool _checking = true;
   bool _downloading = false;
@@ -28,9 +30,18 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
 
   Future<void> _loadState() async {
     final item = await DownloadService.instance.find(widget.work.id);
+    var lists = <ListKind>{};
+    try {
+      lists = await FavoritesService.instance.kindsOf(widget.work.id);
+    } catch (_) {
+      // Hors connexion : on affiche la fiche sans les listes
+    }
     if (!mounted) return;
     setState(() {
       _downloaded = item;
+      _lists
+        ..clear()
+        ..addAll(lists);
       _checking = false;
     });
   }
@@ -40,6 +51,27 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
+  }
+
+  Future<void> _toggle(ListKind kind) async {
+    final active = _lists.contains(kind);
+    try {
+      if (active) {
+        await FavoritesService.instance.remove(widget.work.id, kind);
+      } else {
+        await FavoritesService.instance.add(widget.work.id, kind);
+      }
+      if (!mounted) return;
+      setState(() {
+        if (active) {
+          _lists.remove(kind);
+        } else {
+          _lists.add(kind);
+        }
+      });
+    } catch (_) {
+      _showMessage('Action impossible. Vérifiez votre connexion.');
+    }
   }
 
   void _read() {
@@ -78,6 +110,8 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
   Widget build(BuildContext context) {
     final work = widget.work;
     final textTheme = Theme.of(context).textTheme;
+    final isFavori = _lists.contains(ListKind.favori);
+    final isPlusTard = _lists.contains(ListKind.plusTard);
     return Scaffold(
       appBar: AppBar(title: const Text('Fiche de l\'œuvre')),
       body: SafeArea(
@@ -133,6 +167,35 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
                   const Icon(Icons.download_outlined, size: 18),
                   const SizedBox(width: 4),
                   Text('${work.nbTelechargements}'),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                children: [
+                  FilterChip(
+                    avatar: Icon(
+                      isFavori ? Icons.favorite : Icons.favorite_border,
+                      size: 18,
+                    ),
+                    label: const Text('Favori'),
+                    selected: isFavori,
+                    showCheckmark: false,
+                    onSelected:
+                    _checking ? null : (_) => _toggle(ListKind.favori),
+                  ),
+                  FilterChip(
+                    avatar: Icon(
+                      isPlusTard ? Icons.bookmark : Icons.bookmark_border,
+                      size: 18,
+                    ),
+                    label: const Text('À lire plus tard'),
+                    selected: isPlusTard,
+                    showCheckmark: false,
+                    onSelected:
+                    _checking ? null : (_) => _toggle(ListKind.plusTard),
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
